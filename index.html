@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CipherVault — Vigenère Cipher Studio &amp; File Encryptor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .tabula-cell {
+      width: 24px;
+      height: 24px;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      transition: all 0.15s ease;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">CipherVault <span class="text-emerald-400 font-medium text-sm ml-1">Vigenère Studio</span></h1>
+          <p class="text-xs text-slate-400">Polyalphabetic Substitution &bull; File Encryptor &amp; Visualizer</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-lg border border-slate-800 overflow-x-auto max-w-full" aria-label="Primary Tabs">
+        <button data-tab="studio" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-emerald-500 text-slate-950">Encrypt / Decrypt</button>
+        <button data-tab="files" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">File Vault (.txt)</button>
+        <button data-tab="visualizer" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">Step-by-Step &amp; Table</button>
+        <button data-tab="theory" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800">Theory &amp; Exam Notes</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-medium text-sm shadow-lg shadow-emerald-500/20">
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- TAB 1: STUDIO -->
+    <section id="tab-studio" class="tab-panel space-y-5">
+      <!-- Top Controls Bar -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <!-- Mode Toggle -->
+          <div class="md:col-span-4">
+            <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Operation Mode</label>
+            <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-lg border border-slate-800">
+              <button id="mode-encrypt" type="button" class="py-2 rounded-md text-sm font-semibold transition bg-emerald-500 text-slate-950">Encrypt</button>
+              <button id="mode-decrypt" type="button" class="py-2 rounded-md text-sm font-semibold transition text-slate-400 hover:text-white">Decrypt</button>
+            </div>
+          </div>
+
+          <!-- Keyword Input -->
+          <div class="md:col-span-5">
+            <div class="flex items-center justify-between mb-2">
+              <label for="key-input" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Secret Keyword (A–Z)</label>
+              <span id="key-strength-label" class="text-xs font-medium text-emerald-400">Strong Key</span>
+            </div>
+            <div class="relative">
+              <input id="key-input" type="text" value="SECURITY" placeholder="Enter alphabetic key (e.g. LEMON)" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-lg px-3.5 py-2 text-sm font-mono-code text-white outline-none uppercase" />
+              <button id="random-key-btn" type="button" title="Generate random key" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Random</button>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div id="key-strength-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 75%"></div>
+            </div>
+          </div>
+
+          <!-- Format Options -->
+          <div class="md:col-span-3 flex flex-col gap-2">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="opt-preserve" type="checkbox" checked class="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+              <span>Preserve spaces &amp; punctuation</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="opt-blocks" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500" />
+              <span>Group output in 5-letter blocks</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="key-warning" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+          Non-alphabetic characters in the keyword are automatically ignored. Please include at least one letter (A–Z).
+        </div>
+      </div>
+
+      <!-- Input / Output Editors -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Input Box -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 id="input-title" class="text-sm font-semibold text-white">Plaintext Message</h2>
+              <p id="input-stats" class="text-xs text-slate-400">0 chars &bull; 0 letters</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="sample-btn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Load Sample</button>
+              <button id="clear-btn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Clear</button>
+            </div>
+          </div>
+          <textarea id="text-input" rows="8" placeholder="Type or paste your message here..." class="w-full flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-lg p-3.5 text-sm font-mono-code text-slate-100 outline-none resize-y">Attack at dawn! Meet at the north bridge at 0600.</textarea>
+        </div>
+
+        <!-- Output Box -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 id="output-title" class="text-sm font-semibold text-emerald-400">Ciphertext Output</h2>
+              <p id="output-stats" class="text-xs text-slate-400">0 chars &bull; 0 letters</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="swap-btn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Use as Input</button>
+              <button id="copy-btn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">Copy Result</button>
+            </div>
+          </div>
+          <textarea id="text-output" rows="8" readonly class="w-full flex-1 bg-slate-950/80 border border-slate-800 rounded-lg p-3.5 text-sm font-mono-code text-emerald-300 outline-none resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-xs text-slate-400">Effective Key</div>
+          <div id="metric-key" class="text-sm font-mono-code font-semibold text-white truncate mt-1">SECURITY</div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-xs text-slate-400">Key Length</div>
+          <div id="metric-keylen" class="text-sm font-mono-code font-semibold text-white mt-1">8 letters</div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-xs text-slate-400">Key Repetitions</div>
+          <div id="metric-repeats" class="text-sm font-mono-code font-semibold text-white mt-1">5.0&times;</div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-xs text-slate-400">Keyspace Size</div>
+          <div id="metric-keyspace" class="text-sm font-mono-code font-semibold text-emerald-400 mt-1">26&#8312; (&approx; 2.09&times;10&#185;&#185;)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FILE VAULT -->
+    <section id="tab-files" class="tab-panel hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white">Text File Encryptor &amp; Decryptor</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Upload any <code class="text-emerald-400">.txt</code> document, apply your Vigenère keyword locally in the browser, and download the result.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="file-key-input" class="text-xs text-slate-400">Key:</label>
+            <input id="file-key-input" type="text" value="SECURITY" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono-code text-white uppercase outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-xl p-6 text-center transition bg-slate-950/40">
+          <input id="file-upload" type="file" accept=".txt,text/plain" class="hidden" />
+          <label for="file-upload" class="cursor-pointer inline-flex flex-col items-center gap-2">
+            <span class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">Choose a .txt File</span>
+            <span id="file-name-display" class="text-xs text-slate-400">No file selected yet (or use the sample note below)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="file-encrypt-btn" type="button" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold transition">Encrypt File Content</button>
+          <button id="file-decrypt-btn" type="button" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-sm font-semibold transition">Decrypt File Content</button>
+          <button id="file-download-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium transition ml-auto">Download Result (.txt)</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-xs font-medium text-slate-400 mb-1.5">Original File Preview</div>
+            <textarea id="file-input-preview" rows="8" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono-code text-slate-200 outline-none">Confidential Lab Report:
+Student ID: 2026-CS-401
+Status: Ready for Cryptography Practical Submission.</textarea>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-emerald-400 mb-1.5">Processed Output Preview</div>
+            <textarea id="file-output-preview" rows="8" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono-code text-emerald-300 outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STEP-BY-STEP & TABULA RECTA -->
+    <section id="tab-visualizer" class="tab-panel hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Character-by-Character Step Breakdown</h2>
+            <p class="text-xs text-slate-400">Click any row below to highlight its exact lookup in the 26&times;26 Vigenère Square (Tabula Recta).</p>
+          </div>
+          <span id="viz-summary" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 font-mono-code">Showing first 30 letters</span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs font-mono-code">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Input Char</th>
+                <th class="py-2.5 px-3">Input Index (0–25)</th>
+                <th class="py-2.5 px-3">Key Char</th>
+                <th class="py-2.5 px-3">Key Shift</th>
+                <th class="py-2.5 px-3">Formula</th>
+                <th class="py-2.5 px-3 text-emerald-400">Output Char</th>
+              </tr>
+            </thead>
+            <tbody id="steps-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabula Recta -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Interactive Vigenère Square (Tabula Recta)</h2>
+            <p id="tabula-caption" class="text-xs text-slate-400">Row = Key Letter &bull; Column = Plaintext Letter &bull; Intersection = Ciphertext Letter</p>
+          </div>
+          <div id="selected-lookup-badge" class="text-xs font-mono-code px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Click a row above to inspect
+          </div>
+        </div>
+        <div class="overflow-x-auto pb-2">
+          <div id="tabula-recta" class="inline-block min-w-max bg-slate-950 p-3 rounded-lg border border-slate-800 select-none"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: THEORY & EXAM NOTES -->
+    <section id="tab-theory" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold text-white">Mathematical Definition</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            The Vigenère cipher is a <strong>polyalphabetic substitution cipher</strong>. Unlike Caesar (which uses one fixed shift), it uses a repeating keyword <em>K</em> so the same plaintext letter can map to different ciphertext letters.
+          </p>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3.5 font-mono-code text-xs space-y-2 text-emerald-300">
+            <div><span class="text-slate-400">Encryption:</span> C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 26</div>
+            <div><span class="text-slate-400">Decryption:</span> P<sub>i</sub> = (C<sub>i</sub> &minus; K<sub>i mod m</sub> + 26) mod 26</div>
+          </div>
+          <p class="text-xs text-slate-400">Where A = 0, B = 1, ..., Z = 25, and <em>m</em> is the keyword length.</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold text-white">Cryptanalysis &amp; Security</h2>
+          <ul class="text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Advantage over Monoalphabetic:</strong> Flattens single-letter frequency distribution, resisting simple frequency analysis.</li>
+            <li><strong>Weakness (Kasiski Examination):</strong> If the keyword is shorter than the message, repeated patterns in the ciphertext reveal the key length <em>m</em>, reducing it to <em>m</em> separate Caesar ciphers.</li>
+            <li><strong>Connection to Vernam (OTP):</strong> When the key is truly random, used once, and as long as the message (<em>m &ge; n</em>), Vigenère becomes unbreakable (One-Time Pad).</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-2 md:col-span-2">
+          <h2 class="text-base font-semibold text-white">Complexity &amp; Oral Exam Quick Facts</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+              <div class="text-slate-400">Time Complexity</div>
+              <div class="text-sm font-mono-code text-emerald-400 mt-1">O(n)</div>
+              <div class="text-slate-400 mt-1">Linear pass over input characters</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+              <div class="text-slate-400">Space Complexity</div>
+              <div class="text-sm font-mono-code text-emerald-400 mt-1">O(n)</div>
+              <div class="text-slate-400 mt-1">Stores output string of length n</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+              <div class="text-slate-400">Cipher Type</div>
+              <div class="text-sm font-mono-code text-emerald-400 mt-1">Symmetric Polyalphabetic</div>
+              <div class="text-slate-400 mt-1">Same key used for encrypt &amp; decrypt</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    CipherVault &bull; Vigenère Cipher Cryptography Project
+  </footer>
+
+  <script>
+    (function () {
+      const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let currentMode = 'encrypt';
+      let lastSteps = [];
+      let selectedStepIdx = 0;
+
+      // DOM Elements
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      const modeEncryptBtn = document.getElementById('mode-encrypt');
+      const modeDecryptBtn = document.getElementById('mode-decrypt');
+      const keyInput = document.getElementById('key-input');
+      const randomKeyBtn = document.getElementById('random-key-btn');
+      const keyStrengthLabel = document.getElementById('key-strength-label');
+      const keyStrengthBar = document.getElementById('key-strength-bar');
+      const keyWarning = document.getElementById('key-warning');
+      const optPreserve = document.getElementById('opt-preserve');
+      const optBlocks = document.getElementById('opt-blocks');
+      const textInput = document.getElementById('text-input');
+      const textOutput = document.getElementById('text-output');
+      const inputTitle = document.getElementById('input-title');
+      const outputTitle = document.getElementById('output-title');
+      const inputStats = document.getElementById('input-stats');
+      const outputStats = document.getElementById('output-stats');
+      const sampleBtn = document.getElementById('sample-btn');
+      const clearBtn = document.getElementById('clear-btn');
+      const swapBtn = document.getElementById('swap-btn');
+      const copyBtn = document.getElementById('copy-btn');
+      const metricKey = document.getElementById('metric-key');
+      const metricKeylen = document.getElementById('metric-keylen');
+      const metricRepeats = document.getElementById('metric-repeats');
+      const metricKeyspace = document.getElementById('metric-keyspace');
+
+      // File Vault Elements
+      const fileUpload = document.getElementById('file-upload');
+      const fileNameDisplay = document.getElementById('file-name-display');
+      const fileKeyInput = document.getElementById('file-key-input');
+      const fileInputPreview = document.getElementById('file-input-preview');
+      const fileOutputPreview = document.getElementById('file-output-preview');
+      const fileEncryptBtn = document.getElementById('file-encrypt-btn');
+      const fileDecryptBtn = document.getElementById('file-decrypt-btn');
+      const fileDownloadBtn = document.getElementById('file-download-btn');
+
+      // Visualizer Elements
+      const stepsTbody = document.getElementById('steps-tbody');
+      const vizSummary = document.getElementById('viz-summary');
+      const tabulaContainer = document.getElementById('tabula-recta');
+      const selectedLookupBadge = document.getElementById('selected-lookup-badge');
+
+      // Toast
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2000);
+      }
+
+      function cleanKey(raw) {
+        return (raw || '').toUpperCase().replace(/[^A-Z]/g, '');
+      }
+
+      function vigenereTransform(text, rawKey, mode, preserveNonAlpha, blockGroup) {
+        const key = cleanKey(rawKey);
+        if (!key) {
+          return { result: text, steps: [], validKey: false };
+        }
+
+        let resultChars = [];
+        let steps = [];
+        let keyIndex = 0;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const upper = ch.toUpperCase();
+          const pIdx = ALPHABET.indexOf(upper);
+
+          if (pIdx !== -1) {
+            const kChar = key[keyIndex % key.length];
+            const kIdx = ALPHABET.indexOf(kChar);
+            let outIdx;
+            let formula;
+
+            if (mode === 'encrypt') {
+              outIdx = (pIdx + kIdx) % 26;
+              formula = `(${pIdx} + ${kIdx}) mod 26 = ${outIdx}`;
+            } else {
+              outIdx = (pIdx - kIdx + 26) % 26;
+              formula = `(${pIdx} - ${kIdx} + 26) mod 26 = ${outIdx}`;
+            }
+
+            const outUpper = ALPHABET[outIdx];
+            const isLower = ch !== upper;
+            const finalChar = (preserveNonAlpha && isLower) ? outUpper.toLowerCase() : outUpper;
+            resultChars.push(finalChar);
+
+            if (steps.length < 30) {
+              steps.push({
+                pos: steps.length + 1,
+                inChar: upper,
+                pIdx,
+                kChar,
+                kIdx,
+                formula,
+                outChar: outUpper,
+                outIdx,
+                mode
+              });
+            }
+            keyIndex++;
+          } else if (preserveNonAlpha) {
+            resultChars.push(ch);
+          }
+        }
+
+        let finalStr = resultChars.join('');
+        if (blockGroup) {
+          const lettersOnly = finalStr.toUpperCase().replace(/[^A-Z]/g, '');
+          finalStr = lettersOnly.replace(/(.{5})/g, '$1 ').trim();
+        }
+
+        return { result: finalStr, steps, validKey: true };
+      }
+
+      function updateKeyStrength(key) {
+        const len = key.length;
+        const unique = new Set(key.split('')).size;
+        let score = Math.min(100, len * 8 + unique * 5);
+        if (len === 0) score = 0;
+
+        keyStrengthBar.style.width = score + '%';
+        if (len === 0) {
+          keyStrengthLabel.textContent = 'Invalid Key';
+          keyStrengthLabel.className = 'text-xs font-medium text-rose-400';
+          keyStrengthBar.className = 'h-full bg-rose-500 transition-all duration-300';
+        } else if (len < 5 || unique < 3) {
+          keyStrengthLabel.textContent = 'Weak Key';
+          keyStrengthLabel.className = 'text-xs font-medium text-amber-400';
+          keyStrengthBar.className = 'h-full bg-amber-500 transition-all duration-300';
+        } else if (len < 8) {
+          keyStrengthLabel.textContent = 'Moderate Key';
+          keyStrengthLabel.className = 'text-xs font-medium text-cyan-400';
+          keyStrengthBar.className = 'h-full bg-cyan-500 transition-all duration-300';
+        } else {
+          keyStrengthLabel.textContent = 'Strong Key';
+          keyStrengthLabel.className = 'text-xs font-medium text-emerald-400';
+          keyStrengthBar.className = 'h-full bg-emerald-500 transition-all duration-300';
+        }
+      }
+
+      function formatKeyspace(len) {
+        if (len <= 0) return '0';
+        if (len > 12) return `26^${len} (Huge)`;
+        const val = Math.pow(26, len);
+        return `26^${len} (${val.toExponential(2)})`;
+      }
+
+      function updateStudio() {
+        const rawKey = keyInput.value;
+        const key = cleanKey(rawKey);
+        const input = textInput.value;
+
+        keyWarning.classList.toggle('hidden', key.length > 0);
+        updateKeyStrength(key);
+
+        const { result, steps, validKey } = vigenereTransform(
+          input,
+          rawKey,
+          currentMode,
+          optPreserve.checked,
+          optBlocks.checked
+        );
+
+        textOutput.value = validKey ? result : '';
+        lastSteps = steps;
+
+        const inLetters = input.replace(/[^a-zA-Z]/g, '').length;
+        const outLetters = (validKey ? result : '').replace(/[^a-zA-Z]/g, '').length;
+        inputStats.textContent = `${input.length} chars • ${inLetters} letters`;
+        outputStats.textContent = `${textOutput.value.length} chars • ${outLetters} letters`;
+
+        metricKey.textContent = key || '—';
+        metricKeylen.textContent = `${key.length} ${key.length === 1 ? 'letter' : 'letters'}`;
+        const reps = key.length > 0 ? (inLetters / key.length).toFixed(1) : '0.0';
+        metricRepeats.textContent = `${reps}×`;
+        metricKeyspace.textContent = formatKeyspace(key.length);
+
+        renderSteps();
+      }
+
+      function renderSteps() {
+        stepsTbody.innerHTML = '';
+        if (lastSteps.length === 0) {
+          stepsTbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">Enter a message and alphabetic key to see step-by-step math.</td></tr>';
+          vizSummary.textContent = '0 letters';
+          renderTabula(null);
+          return;
+        }
+
+        vizSummary.textContent = `Showing ${lastSteps.length} ${lastSteps.length === 30 ? '(first 30)' : ''} letters`;
+        if (selectedStepIdx >= lastSteps.length) selectedStepIdx = 0;
+
+        lastSteps.forEach((s, idx) => {
+          const tr = document.createElement('tr');
+          const isSelected = idx === selectedStepIdx;
+          tr.className = `cursor-pointer transition ${isSelected ? 'bg-emerald-500/15' : 'hover:bg-slate-800/60'}`;
+          tr.innerHTML = `
+            <td class="py-2 px-3 text-slate-500">${s.pos}</td>
+            <td class="py-2 px-3 font-semibold text-white">${s.inChar}</td>
+            <td class="py-2 px-3 text-slate-300">${s.pIdx}</td>
+            <td class="py-2 px-3 font-semibold text-cyan-300">${s.kChar}</td>
+            <td class="py-2 px-3 text-slate-300">${s.kIdx}</td>
+            <td class="py-2 px-3 text-slate-300">${s.formula}</td>
+            <td class="py-2 px-3 font-bold text-emerald-400">${s.outChar}</td>
+          `;
+          tr.addEventListener('click', () => {
+            selectedStepIdx = idx;
+            renderSteps();
+          });
+          stepsTbody.appendChild(tr);
+        });
+
+        renderTabula(lastSteps[selectedStepIdx]);
+      }
+
+      function renderTabula(step) {
+        let html = '';
+        // Header row
+        html += '<div class="flex items-center gap-0.5 mb-0.5">';
+        html += '<span class="tabula-cell font-bold text-slate-500 bg-slate-900">K\\P</span>';
+        for (let c = 0; c < 26; c++) {
+          const isCol = step && ((step.mode === 'encrypt' && c === step.pIdx) || (step.mode === 'decrypt' && c === step.outIdx));
+          html += `<span class="tabula-cell font-bold ${isCol ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 bg-slate-900'}">${ALPHABET[c]}</span>`;
+        }
+        html += '</div>';
+
+        for (let r = 0; r < 26; r++) {
+          const isRow = step && r === step.kIdx;
+          html += '<div class="flex items-center gap-0.5 mb-0.5">';
+          html += `<span class="tabula-cell font-bold ${isRow ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 bg-slate-900'}">${ALPHABET[r]}</span>`;
+          for (let c = 0; c < 26; c++) {
+            const ch = ALPHABET[(r + c) % 26];
+            const targetCol = step ? (step.mode === 'encrypt' ? step.pIdx : step.outIdx) : -1;
+            const isCol = step && c === targetCol;
+            const isHit = isRow && isCol;
+            let cls = 'text-slate-400 bg-slate-900/40';
+            if (isHit) {
+              cls = 'bg-emerald-500 text-slate-950 font-bold scale-110 shadow';
+            } else if (isRow || isCol) {
+              cls = 'bg-cyan-500/20 text-cyan-200 font-semibold';
+            }
+            html += `<span class="tabula-cell ${cls}">${ch}</span>`;
+          }
+          html += '</div>';
+        }
+        tabulaContainer.innerHTML = html;
+
+        if (step) {
+          if (step.mode === 'encrypt') {
+            selectedLookupBadge.textContent = `Row ${step.kChar} + Col ${step.inChar} → ${step.outChar}`;
+          } else {
+            selectedLookupBadge.textContent = `Row ${step.kChar} find ${step.inChar} → Col ${step.outChar}`;
+          }
+        } else {
+          selectedLookupBadge.textContent = 'Click a row above to inspect';
+        }
+      }
+
+      // Tabs
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach((b) => {
+            b.classList.remove('bg-emerald-500', 'text-slate-950');
+            b.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+          });
+          btn.classList.add('bg-emerald-500', 'text-slate-950');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+
+          tabPanels.forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // Mode Toggle
+      function setMode(mode) {
+        currentMode = mode;
+        if (mode === 'encrypt') {
+          modeEncryptBtn.className = 'py-2 rounded-md text-sm font-semibold transition bg-emerald-500 text-slate-950';
+          modeDecryptBtn.className = 'py-2 rounded-md text-sm font-semibold transition text-slate-400 hover:text-white';
+          inputTitle.textContent = 'Plaintext Message';
+          outputTitle.textContent = 'Ciphertext Output';
+        } else {
+          modeDecryptBtn.className = 'py-2 rounded-md text-sm font-semibold transition bg-cyan-500 text-slate-950';
+          modeEncryptBtn.className = 'py-2 rounded-md text-sm font-semibold transition text-slate-400 hover:text-white';
+          inputTitle.textContent = 'Ciphertext Message';
+          outputTitle.textContent = 'Decrypted Plaintext';
+        }
+        updateStudio();
+      }
+
+      modeEncryptBtn.addEventListener('click', () => setMode('encrypt'));
+      modeDecryptBtn.addEventListener('click', () => setMode('decrypt'));
+
+      // Studio Inputs
+      keyInput.addEventListener('input', updateStudio);
+      textInput.addEventListener('input', updateStudio);
+      optPreserve.addEventListener('change', updateStudio);
+      optBlocks.addEventListener('change', updateStudio);
+
+      randomKeyBtn.addEventListener('click', () => {
+        const len = 8 + Math.floor(Math.random() * 5);
+        let k = '';
+        for (let i = 0; i < len; i++) {
+          k += ALPHABET[Math.floor(Math.random() * 26)];
+        }
+        keyInput.value = k;
+        updateStudio();
+        showToast('Generated random key');
+      });
+
+      sampleBtn.addEventListener('click', () => {
+        if (currentMode === 'encrypt') {
+          keyInput.value = 'CRYPTOGRAPHY';
+          textInput.value = 'We hold these truths to be self-evident, that secure communication matters.';
+        } else {
+          keyInput.value = 'CRYPTOGRAPHY';
+          textInput.value = vigenereTransform('We hold these truths to be self-evident, that secure communication matters.', 'CRYPTOGRAPHY', 'encrypt', true, false).result;
+        }
+        updateStudio();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        textInput.value = '';
+        updateStudio();
+      });
+
+      swapBtn.addEventListener('click', () => {
+        if (!textOutput.value) return;
+        textInput.value = textOutput.value;
+        setMode(currentMode === 'encrypt' ? 'decrypt' : 'encrypt');
+        showToast('Swapped output into input');
+      });
+
+      copyBtn.addEventListener('click', () => {
+        if (!textOutput.value) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textOutput.value).then(() => showToast('Copied to clipboard!')).catch(() => fallbackCopy(textOutput));
+        } else {
+          fallbackCopy(textOutput);
+        }
+      });
+
+      function fallbackCopy(el) {
+        el.select();
+        document.execCommand('copy');
+        showToast('Copied to clipboard!');
+      }
+
+      // File Vault Handlers
+      let currentFileName = 'note.txt';
+      fileUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        currentFileName = file.name;
+        fileNameDisplay.textContent = `Loaded: ${file.name} (${file.size} bytes)`;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          fileInputPreview.value = ev.target.result;
+          processFile('encrypt');
+        };
+        reader.readAsText(file);
+      });
+
+      function processFile(mode) {
+        const key = cleanKey(fileKeyInput.value);
+        if (!key) {
+          showToast('Enter an alphabetic key first!');
+          return;
+        }
+        const { result } = vigenereTransform(fileInputPreview.value, key, mode, true, false);
+        fileOutputPreview.value = result;
+      }
+
+      fileEncryptBtn.addEventListener('click', () => {
+        processFile('encrypt');
+        showToast('File content encrypted');
+      });
+
+      fileDecryptBtn.addEventListener('click', () => {
+        processFile('decrypt');
+        showToast('File content decrypted');
+      });
+
+      fileDownloadBtn.addEventListener('click', () => {
+        const content = fileOutputPreview.value;
+        if (!content) {
+          showToast('Nothing to download yet');
+          return;
+        }
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `processed_${currentFileName}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded .txt file');
+      });
+
+      // Init
+      updateStudio();
+      processFile('encrypt');
+    })();
+  </script>
+</body>
+</html>
